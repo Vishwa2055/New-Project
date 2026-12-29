@@ -225,5 +225,12 @@ if __name__=="__main__":
             subprocess.run(["explorer.exe",url])
         except OSError:
             pass
+    if os.getenv("FRAMEPICK_DESKTOP"):
+        # The Windows launcher owns the pipe for the lifetime of its window.
+        def watch_launcher():
+            import sys
+            sys.stdin.buffer.read(1)
+            server.shutdown()
+        threading.Thread(target=watch_launcher, daemon=True).start()
     server.serve_forever()
 
