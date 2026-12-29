@@ -3,6 +3,7 @@ os.environ.setdefault("OMP_NUM_THREADS","3")
 os.environ.setdefault("OPENBLAS_NUM_THREADS","1")
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from collections import OrderedDict
 import json, re, secrets, shutil, subprocess, threading, time
 from analysis import Vision, Clusters, decode, measure, jpeg, rank, FORMATS
 
@@ -43,6 +44,30 @@ class Batch:
         self.weights = WEIGHTS.copy()
         self.version = secrets.token_hex(8)
         self.stop = False
+        self.previews = OrderedDict()
+        self.preview_lock = threading.Lock()
+
+    def checked_id(self, index):
+        if type(index) is not int or not 0 <= index < len(self.rows):
+            raise ValueError("Invalid photo selection.")
+        if "cues" not in self.rows[index]:
+            raise ValueError("Photo is unreadable.")
+        return index
+
+    def preview(self, index):
+        # Serialize large decodes and retain only eight compressed previews.
+        with self.preview_lock:
+            path = self.files[self.checked_id(index)]
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("Source unavailable.")
+            stat = path.stat()
+            key = (index, stat.st_ino, stat.st_size, stat.st_mtime_ns)
+            if key not in self.previews:
+                self.previews[key] = jpeg(decode(path)[0], 2000)
+                if len(self.previews) > 8:
+                    self.previews.popitem(last=False)
+            self.previews.move_to_end(key)
+            return self.previews[key]
 
     def scan(self):
         try:
@@ -123,12 +148,12 @@ def action(data):
         if cmd == "stop":
             b.stop = True
         if cmd == "vote":
-            r = b.rows[data["id"]]
+            r = b.rows[b.checked_id(data["id"])]
             if data["vote"] in ("Picks","Passed","Undecided") and "cues" in r:
                 r["decision"] = data["vote"]
         if cmd == "weights":
             w = data["weights"]
-            if len(w)!=4 or not all(0<=x<=100 for x in w) or not sum(w[:3]):
+            if len(w)!=4 or not all(type(x) is int and 0<=x<=100 for x in w) or not sum(w[:3]):
                 raise ValueError("Keep at least one technical weight above zero.")
             b.weights = w
         if cmd in ("vote","weights"):
@@ -148,6 +173,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type",mime)
         self.send_header("Cache-Control","no-store")
+        self.send_header("X-Content-Type-Options","nosniff")
+        self.send_header("Referrer-Policy","no-referrer")
         self.send_header("Content-Security-Policy","default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.send_header("Content-Length",str(len(body)))
         self.end_headers()
@@ -165,16 +192,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send(b"",code=404)
 
     def do_POST(self):
-        if not self.allowed() or self.headers.get("X-Session") != KEY:
+        if not self.allowed() or not secrets.compare_digest(self.headers.get("X-Session","").encode(),KEY.encode()):
             return self.send(b"",code=403)
         try:
-            data = json.loads(self.rfile.read(min(16384,int(self.headers["Content-Length"]))))
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 16384:
+                raise ValueError("Invalid request size.")
+            data = json.loads(self.rfile.read(length))
             if data["cmd"] in ("thumb","preview"):
                 b = batch
                 if data["version"] != b.version:
                     raise ValueError("Folder changed")
-                i = data["id"]
-                result = b.thumbs[i] if data["cmd"]=="thumb" else jpeg(decode(b.files[i])[0],2000)
+                i = b.checked_id(data["id"])
+                result = b.thumbs[i] if data["cmd"]=="thumb" else b.preview(i)
                 return self.send(result,"image/jpeg")
             self.send(json.dumps(action(data)).encode())
         except (BrokenPipeError,ConnectionResetError):
