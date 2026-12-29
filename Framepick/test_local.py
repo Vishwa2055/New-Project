@@ -50,6 +50,20 @@ def test(root):
     a=rows["Peak 5.png"]
     assert a["cues"][0]>rows["Soft 5.jpg"]["cues"][0]
     assert a["group"]==rows["Twin.png"]["group"]
+    from unittest.mock import patch
+    with patch.object(app, "decode", wraps=app.decode) as decode:
+        first=b.preview(a["id"])
+        assert first == b.preview(a["id"]) and decode.call_count == 1
+        for r in b.rows:
+            if "cues" in r:
+                b.preview(r["id"])
+        assert len(b.previews)==8
+    for invalid in (-1, True, len(b.rows), rows["Broken.NEF"]["id"]):
+        try:
+            b.checked_id(invalid)
+            raise AssertionError("Invalid selection accepted")
+        except ValueError:
+            pass
     a["decision"]="Picks"
     app.rank(b.rows,b.vectors,b.weights)
     assert rows["Twin.png"]["delta"]>0
