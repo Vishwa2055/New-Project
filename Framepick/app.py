@@ -110,14 +110,14 @@ class Batch:
 
     def export(self, dest):
         """Exclusive creation protects existing files, including other exports."""
-        if self.path == dest or self.path in dest.parents:
+        if self.path == dest or self.path in dest.parents or dest in self.path.parents:
             raise ValueError("Choose a destination outside the source folder.")
         picks = [self.files[r["id"]] for r in self.rows if r["decision"] == "Picks"]
         copied = 0
         skipped = []
         for src in picks:
             try:
-                if src.is_symlink() or not src.is_file():
+                if src.is_symlink() or not src.is_file() or (dest/src.name).is_symlink():
                     raise ValueError()
                 with src.open("rb") as inp, (dest/src.name).open("xb") as out:
                     shutil.copyfileobj(inp,out)
@@ -181,7 +181,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def allowed(self):
-        return self.headers.get("Host")==host and self.headers.get("Origin",origin)==origin
+        return self.headers.get("Host")==host and self.headers.get("Origin",origin)==origin and self.client_address[0] in ("127.0.0.1", "::1")
 
     def do_GET(self):
         assets = {"/":("index.html","text/html; charset=utf-8"),"/app.js":("app.js","text/javascript"),
