@@ -42,7 +42,8 @@ class Vision:
 
 def decode(path):
     if path.suffix.lower() in (".nef", ".nrw"):
-        with rawpy.imread(str(path)) as raw:
+        # Buffer each NEF to avoid thousands of tiny cross-WSL reads on SD cards.
+        with rawpy.imread(BytesIO(path.read_bytes())) as raw:
             return Image.fromarray(raw.postprocess(half_size=True, use_camera_wb=True,
                                                    no_auto_bright=True)), "RAW · half size"
     with Image.open(path) as src:
