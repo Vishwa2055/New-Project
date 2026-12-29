@@ -11,3 +11,9 @@ aside,nav{overflow:auto;padding:14px 18px;border-left:1px solid var(--line)}nav{
 @media(max-width:760px){main{display:block}header{height:auto;flex-wrap:wrap;padding:10px}strong{font-size:17px;padding:0;border:0}button,select{padding:7px;font-size:12px}#progress{order:4;max-width:100%}aside{border:none}section{padding:8px}.sort label{gap:4px;font-size:12px}#size{display:none}}
 
 .brand-icon{width:32px;height:32px;display:block;flex:none}
+
+/* Keep controls readable at narrow widths without shifting the photo canvas. */
+header button,.bar button,.paging button{white-space:nowrap}
+main,section,aside,nav{min-width:0}
+aside p,#analysis p{overflow-wrap:anywhere}
+@media(max-width:760px){body{overflow-x:hidden}#stage{height:min(42vh,360px)}#grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
