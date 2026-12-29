@@ -24,8 +24,9 @@ class Framepick {
                 ClientSize=new Size(380,150), BackColor=Color.FromArgb(16,20,20),
                 Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath)
             };
+            splash.Controls.Add(new PictureBox {Image=Image.FromFile(Path.Combine(root,"Framepick.png")), SizeMode=PictureBoxSizeMode.Zoom, Size=new Size(48,48), Location=new Point(24,22)});
             splash.Controls.Add(new Label {Text="Framepick", Font=new Font("Segoe UI",22,FontStyle.Bold),
-                ForeColor=Color.FromArgb(136,229,187), AutoSize=true, Location=new Point(26,27)});
+                ForeColor=Color.FromArgb(136,229,187), AutoSize=true, Location=new Point(82,27)});
             splash.Controls.Add(new Label {Text="Starting offline photo review…", Font=new Font("Segoe UI",11),
                 ForeColor=Color.White, AutoSize=true, Location=new Point(30,86)});
             splash.Shown += delegate {new Thread(Start){IsBackground=true}.Start();};
