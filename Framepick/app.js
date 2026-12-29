@@ -12,10 +12,20 @@ async function api(cmd,args={},image=false){
  if(!res.ok) throw Error((await res.json()).error);
  return image?res.blob():res.json();
 }
+// Reuse in-flight thumbnail requests across grid refreshes and comparisons.
+const thumbs=new Map();
+function thumbnail(id){
+ const k=state.version+"-"+id;
+ if(!thumbs.has(k)){
+  thumbs.set(k,api("thumb",{id},true).catch(e=>{thumbs.delete(k);throw e}));
+  if(thumbs.size>180)thumbs.delete(thumbs.keys().next().value);
+ }
+ return thumbs.get(k);
+}
 function photo(id,big=false){
  const img=document.createElement("img");
  img.alt=state.rows[id].name;
- api(big?"preview":"thumb",{id},true).then(b=>{
+ (big?api("preview",{id},true):thumbnail(id)).then(b=>{
   const url=URL.createObjectURL(b);
   img.onload=img.onerror=()=>URL.revokeObjectURL(url);
   img.src=url;
@@ -26,6 +36,8 @@ function tile(r,mini=false){
  const el=document.createElement("button");
  el.className="tile"+(current===r.id?" selected":"");
  el.title=r.name+" · "+r.bucket;
+ el.setAttribute("aria-label",el.title+" · "+r.decision);
+ el.setAttribute("aria-pressed",String(current===r.id));
  const flag=r.decision==="Picks"?"⚐ Pick":r.decision==="Passed"?"✓ Pass":r.bucket==="Recommended"?"✧":r.bucket==="Weaker"?"↓":"";
  el.append(r.cues?photo(r.id):document.createElement("em"));
  if(flag){const mark=document.createElement("span");mark.textContent=flag;el.append(mark)}
@@ -85,6 +97,9 @@ function detail(){
 }
 function clearFilters(){category=buckets[0];$("filter").selectedIndex=0;render()}
 function render(){
+ const focused=document.activeElement;
+ const restoreGrid=$("grid").contains(focused);
+ const restoreNav=$("nav").contains(focused);
  const rows=state.rows;
  $("progress").textContent=[state.folder,state.status, state.total?rows.length+" / "+state.total:""].filter(Boolean).join("  ·  ");
  $("device").textContent="Local only · "+state.device;
@@ -105,6 +120,8 @@ function render(){
  $("page").textContent=(page+1)+" / "+Math.max(1,Math.ceil(list.length/60));
  $("back").disabled=!page;$("more").disabled=(page+1)*60>=list.length;
  $("grid").querySelector(".selected")?.scrollIntoView({block:"nearest"});
+ if(restoreGrid)$("grid").querySelector(".selected")?.focus({preventScroll:true});
+ if(restoreNav)$("nav").querySelector(".selected")?.focus({preventScroll:true});
  detail();
 }
 // Ignore a stale polling response after a newer decision.
@@ -116,7 +133,7 @@ async function update(cmd="state",data={}){
   if(ticket!==serial)return;
   if(state.busy && !result.busy && !state.rows[current]?.decision?.match(/^(Picks|Passed)$/))current=null;
   state=result;
-  if(cmd==="open"){current=null;pair=null;category=buckets[0];$("filter").selectedIndex=0;$("dialog").close()}
+  if(cmd==="open"){thumbs.clear();current=null;pair=null;category=buckets[0];$("filter").selectedIndex=0;$("dialog").close()}
   if(cmd!=="state"||!$("weights").children.length)sliders();
   render();
  }catch(e){if($("dialog").open)$("error").textContent=e.message;else alert(e.message);if(state.weights)sliders()}
