@@ -2,7 +2,13 @@
 
 A local photo sorter for sports, landscapes and trips. The Windows launcher starts a Python process in Ubuntu WSL and opens a browser workspace on this computer.
 
-## Already set up on this computer
+## Windows desktop app
+
+Use the Framepick shortcut from the desktop or Start menu on the configured PC. The local package includes Framepick.exe. Keep it with the other program files. The first launch may take a little while as WSL loads the model. Export your picks before closing the window. Closing the window stops the local engine for that session.
+
+The Windows launcher uses Microsoft Edge in app mode with a separate profile under %LOCALAPPDATA%/Framepick/Window. Edge may retain ordinary profile data such as history. Photo responses use no-store. The desktop window requires Ubuntu in WSL and the same Python environment and model described below. To compile from source on Windows with .NET Framework 4.x, run build-desktop.cmd after closing Framepick. The local package includes an optional custom icon. The GitHub source builds with the default icon when Framepick.ico is absent.
+
+## Browser launcher
 
 Double-click **Framepick.cmd**. Leave the terminal running. If the browser doesn't open, copy the entire link printed by the terminal into a local browser. The temporary link is private. It changes at startup and disappears from the address bar when loaded. To refresh, use the terminal link again. End the server with Ctrl+C.
 
