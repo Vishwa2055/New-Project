@@ -185,7 +185,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         assets = {"/":("index.html","text/html; charset=utf-8"),"/app.js":("app.js","text/javascript"),
-                  "/style.css":("style.css","text/css")}
+                  "/style.css":("style.css","text/css"),
+                  "/Framepick.svg":("Framepick.svg","image/svg+xml"),
+                  "/favicon.ico":("Framepick.ico","image/x-icon")}
         if self.allowed() and self.path in assets:
             name,mime = assets[self.path]
             return self.send((ROOT/name).read_bytes(),mime)
