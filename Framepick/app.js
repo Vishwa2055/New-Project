@@ -1,6 +1,8 @@
 "use strict";
-const $=id=>document.getElementById(id), key=location.hash.slice(1);
-history.replaceState(null,"","/");
+const $=id=>document.getElementById(id);
+const key=location.hash.slice(1)||sessionStorage.getItem("framepick-session")||"";
+if(location.hash){sessionStorage.setItem("framepick-session",key);history.replaceState(null,"","/")}
+
 let state={}, current=null, category="All photos", list=[], page=0, pair=null, timer, mode, serial=0;
 const buckets=["All photos","Recommended","Review","Weaker","Unreadable","Picks","Passed","Undecided"];
 const icons=["▧","✧","▷","↓","⚠","⚐","✓","?"];
