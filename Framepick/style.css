@@ -17,3 +17,5 @@ header button,.bar button,.paging button{white-space:nowrap}
 main,section,aside,nav{min-width:0}
 aside p,#analysis p{overflow-wrap:anywhere}
 @media(max-width:760px){body{overflow-x:hidden}#stage{height:min(42vh,360px)}#grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
+
+@media(max-width:760px){header strong{order:0}header #open{order:1}header #progress{order:2;flex-basis:100%;max-width:none}header #export{order:3}header #stop{order:4}#zoom{margin-left:auto}}
